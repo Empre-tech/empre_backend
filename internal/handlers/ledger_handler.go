@@ -938,3 +938,146 @@ func (h *LedgerHandler) CancelTab(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, out)
 }
+
+// ---------- pedidos bajo encargo ----------
+
+func (h *LedgerHandler) ListOrders(c *gin.Context) {
+	user, entity, ok := h.ids(c)
+	if !ok {
+		return
+	}
+	out, err := h.svc.ListOrders(user, entity, c.Query("history") == "1")
+	if err != nil {
+		h.fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"items": out})
+}
+
+func (h *LedgerHandler) GetOrder(c *gin.Context) {
+	user, entity, ok := h.ids(c)
+	if !ok {
+		return
+	}
+	order, ok := uuidParam(c, "orderId")
+	if !ok {
+		return
+	}
+	out, err := h.svc.GetOrder(user, entity, order)
+	if err != nil {
+		h.fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, out)
+}
+
+func (h *LedgerHandler) CreateOrder(c *gin.Context) {
+	user, entity, ok := h.ids(c)
+	if !ok {
+		return
+	}
+	var in services.OrderInput
+	if err := c.ShouldBindJSON(&in); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid", "message": "datos inválidos"})
+		return
+	}
+	out, err := h.svc.CreateOrder(user, entity, in)
+	if err != nil {
+		h.fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, out)
+}
+
+func (h *LedgerHandler) UpdateOrder(c *gin.Context) {
+	user, entity, ok := h.ids(c)
+	if !ok {
+		return
+	}
+	order, ok := uuidParam(c, "orderId")
+	if !ok {
+		return
+	}
+	var in services.OrderUpdate
+	if err := c.ShouldBindJSON(&in); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid", "message": "datos inválidos"})
+		return
+	}
+	out, err := h.svc.UpdateOrder(user, entity, order, in)
+	if err != nil {
+		h.fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, out)
+}
+
+func (h *LedgerHandler) AddOrderLines(c *gin.Context) {
+	user, entity, ok := h.ids(c)
+	if !ok {
+		return
+	}
+	order, ok := uuidParam(c, "orderId")
+	if !ok {
+		return
+	}
+	var in struct {
+		Lines []services.OrderLineInput `json:"lines"`
+	}
+	if err := c.ShouldBindJSON(&in); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid", "message": "datos inválidos"})
+		return
+	}
+	out, err := h.svc.AddOrderLines(user, entity, order, in.Lines)
+	if err != nil {
+		h.fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, out)
+}
+
+func (h *LedgerHandler) UpdateOrderLine(c *gin.Context) {
+	user, entity, ok := h.ids(c)
+	if !ok {
+		return
+	}
+	order, ok := uuidParam(c, "orderId")
+	if !ok {
+		return
+	}
+	line, ok := uuidParam(c, "lineId")
+	if !ok {
+		return
+	}
+	var in services.OrderLineUpdate
+	if err := c.ShouldBindJSON(&in); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid", "message": "datos inválidos"})
+		return
+	}
+	out, err := h.svc.UpdateOrderLine(user, entity, order, line, in)
+	if err != nil {
+		h.fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, out)
+}
+
+func (h *LedgerHandler) RemoveOrderLine(c *gin.Context) {
+	user, entity, ok := h.ids(c)
+	if !ok {
+		return
+	}
+	order, ok := uuidParam(c, "orderId")
+	if !ok {
+		return
+	}
+	line, ok := uuidParam(c, "lineId")
+	if !ok {
+		return
+	}
+	out, err := h.svc.RemoveOrderLine(user, entity, order, line)
+	if err != nil {
+		h.fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, out)
+}

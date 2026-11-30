@@ -117,6 +117,8 @@ func main() {
 		&models.ProductSupply{},
 		&models.OpenTab{},
 		&models.OpenTabLine{},
+		&models.Order{},
+		&models.OrderLine{},
 		&models.VoiceDraft{},
 		&models.AIWrite{},
 		&models.AIUsage{},
@@ -502,6 +504,14 @@ func main() {
 				entitiesProtected.DELETE("/:id/ledger/tabs/:tabId/lines/:lineId", ledgerHandler.RemoveFromTab)
 				entitiesProtected.POST("/:id/ledger/tabs/:tabId/pay", ledgerHandler.PayTab)
 				entitiesProtected.POST("/:id/ledger/tabs/:tabId/cancel", ledgerHandler.CancelTab)
+				// Pedidos bajo encargo (2026-11-29).
+				entitiesProtected.GET("/:id/ledger/orders", ledgerHandler.ListOrders)
+				entitiesProtected.POST("/:id/ledger/orders", ledgerHandler.CreateOrder)
+				entitiesProtected.GET("/:id/ledger/orders/:orderId", ledgerHandler.GetOrder)
+				entitiesProtected.PATCH("/:id/ledger/orders/:orderId", ledgerHandler.UpdateOrder)
+				entitiesProtected.POST("/:id/ledger/orders/:orderId/lines", ledgerHandler.AddOrderLines)
+				entitiesProtected.PATCH("/:id/ledger/orders/:orderId/lines/:lineId", ledgerHandler.UpdateOrderLine)
+				entitiesProtected.DELETE("/:id/ledger/orders/:orderId/lines/:lineId", ledgerHandler.RemoveOrderLine)
 				entitiesProtected.POST("/:id/ledger/inventory/adjust", ledgerHandler.InventoryAdjust)
 				entitiesProtected.POST("/:id/ledger/inventory/count", ledgerHandler.InventoryCount)
 				entitiesProtected.POST("/:id/ledger/supplies", ledgerHandler.CreateSupply)
