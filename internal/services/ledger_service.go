@@ -197,6 +197,8 @@ type PartyBalance struct {
 	Balance int `json:"balance"`
 	// OldestAt: desde cuándo está pendiente lo que se debe (lo pagado cubre primero lo más viejo).
 	OldestAt *time.Time `json:"oldest_at,omitempty"`
+	// Undated: lo más viejo que sigue sin pagar es una deuda de antes de Empre (no tiene fecha).
+	Undated bool `json:"undated,omitempty"`
 }
 
 func (s *LedgerService) CreateParty(ownerID, entityID uuid.UUID, in PartyInput) (models.Party, bool, error) {
@@ -272,8 +274,13 @@ func (s *LedgerService) balances(entityID uuid.UUID) (map[uuid.UUID]int, error) 
 		PartyID uuid.UUID
 		Sum     int
 	}
-	var credit, buys, pays []row
-	// Tres sumas independientes: en paralelo (3.53), una ida y vuelta en vez de tres.
+	var credit, buys, pays, opening []row
+	// Sumas independientes: en paralelo (3.53), una ida y vuelta en vez de varias.
+	g0 := new(errgroup.Group)
+	g0.Go(func() error {
+		return s.db.Model(&models.OpeningDebt{}).Select("party_id, COALESCE(SUM(amount),0) AS sum").
+			Where("entity_id = ?", entityID).Group("party_id").Scan(&opening).Error
+	})
 	g := new(errgroup.Group)
 	g.Go(func() error {
 		return s.db.Model(&models.Sale{}).Select("party_id, "+saleCreditSum+" AS sum").
@@ -291,6 +298,12 @@ func (s *LedgerService) balances(entityID uuid.UUID) (map[uuid.UUID]int, error) 
 	})
 	if err := g.Wait(); err != nil {
 		return nil, err
+	}
+	if err := g0.Wait(); err != nil {
+		return nil, err
+	}
+	for _, r := range opening {
+		out[r.PartyID] += r.Sum
 	}
 	for _, r := range credit {
 		out[r.PartyID] += r.Sum
@@ -871,7 +884,11 @@ func (s *LedgerService) createPayment(entityID uuid.UUID, in PaymentInput, tx *g
 }
 
 func (s *LedgerService) partyBalance(db *gorm.DB, entityID, partyID uuid.UUID) (int, error) {
-	var credit, buys, pays int
+	var credit, buys, pays, opening int
+	if err := db.Model(&models.OpeningDebt{}).Where("entity_id = ? AND party_id = ?", entityID, partyID).
+		Select("COALESCE(SUM(amount),0)").Scan(&opening).Error; err != nil {
+		return 0, err
+	}
 	if err := db.Model(&models.Sale{}).Where("entity_id = ? AND party_id = ? AND status = ? AND (method = ? OR method2 = ?)", entityID, partyID, models.LedgerActive, models.PayCredit, models.PayCredit).
 		Select(saleCreditSum).Scan(&credit).Error; err != nil {
 		return 0, err
@@ -884,7 +901,85 @@ func (s *LedgerService) partyBalance(db *gorm.DB, entityID, partyID uuid.UUID) (
 		Select("COALESCE(SUM(amount),0)").Scan(&pays).Error; err != nil {
 		return 0, err
 	}
-	return credit + buys - pays, nil
+	return opening + credit + buys - pays, nil
+}
+
+// OpeningDebtInput: «José me debía 50 mil desde antes». Si ya hay un cliente (o proveedor) con ese nombre, la deuda
+// va a él; si no, se crea. client_id hace que reenviarla no la sume dos veces.
+type OpeningDebtInput struct {
+	ClientID uuid.UUID `json:"client_id"`
+	Kind     string    `json:"kind"`
+	Name     string    `json:"name"`
+	Phone    string    `json:"phone"`
+	Amount   int       `json:"amount"`
+}
+
+// AddOpeningDebt anota una deuda de antes de Empre y devuelve el tercero con su saldo.
+func (s *LedgerService) AddOpeningDebt(ownerID, entityID uuid.UUID, in OpeningDebtInput) (PartyBalance, bool, error) {
+	if err := s.requireOwner(ownerID, entityID); err != nil {
+		return PartyBalance{}, false, err
+	}
+	if in.ClientID == uuid.Nil {
+		return PartyBalance{}, false, &InvalidError{"falta client_id"}
+	}
+	if err := checkAmount(in.Amount, "la deuda"); err != nil {
+		return PartyBalance{}, false, err
+	}
+	kind := in.Kind
+	if kind == "" {
+		kind = models.PartyCustomer
+	}
+	if kind != models.PartyCustomer && kind != models.PartySupplier {
+		return PartyBalance{}, false, &InvalidError{"kind debe ser customer o supplier"}
+	}
+	name := cleanText(in.Name, 80)
+	if name == "" {
+		return PartyBalance{}, false, &InvalidError{"el nombre es obligatorio"}
+	}
+	var out models.OpeningDebt
+	isNew := false
+	err := s.db.Transaction(func(tx *gorm.DB) error {
+		// Idempotencia primero.
+		if err := tx.Where("entity_id = ? AND client_id = ?", entityID, in.ClientID).First(&out).Error; err == nil {
+			return nil
+		}
+		var p models.Party
+		err := tx.Where("entity_id = ? AND kind = ? AND name_key = ?", entityID, kind, ledger.Normalize(name)).First(&p).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			p, _, err = s.createParty(tx, entityID, PartyInput{ClientID: uuid.New(), Kind: kind, Name: name, Phone: in.Phone})
+		}
+		if err != nil {
+			return err
+		}
+		if p.Phone == "" && cleanText(in.Phone, 20) != "" {
+			if err := tx.Model(&p).Update("phone", cleanText(in.Phone, 20)).Error; err != nil {
+				return err
+			}
+		}
+		out = models.OpeningDebt{EntityID: entityID, ClientID: in.ClientID, PartyID: p.ID, Amount: in.Amount}
+		res := tx.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "entity_id"}, {Name: "client_id"}}, DoNothing: true}).Create(&out)
+		if res.Error != nil {
+			return res.Error
+		}
+		isNew = res.RowsAffected > 0
+		return nil
+	})
+	if err != nil {
+		return PartyBalance{}, false, err
+	}
+	var p models.Party
+	if err := s.db.First(&p, "id = ?", out.PartyID).Error; err != nil {
+		return PartyBalance{}, false, err
+	}
+	bal, err := s.partyBalance(s.db, entityID, p.ID)
+	if err != nil {
+		return PartyBalance{}, false, err
+	}
+	pb := []PartyBalance{{Party: p, Balance: bal}}
+	if err := s.fillOldest(entityID, pb); err != nil {
+		return PartyBalance{}, false, err
+	}
+	return pb[0], isNew, nil
 }
 
 func (s *LedgerService) ListPayments(ownerID, entityID, partyID uuid.UUID) ([]models.DebtPayment, error) {

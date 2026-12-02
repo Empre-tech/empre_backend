@@ -111,6 +111,7 @@ func main() {
 		&models.CashMove{},
 		&models.CashClose{},
 		&models.DebtPayment{},
+		&models.OpeningDebt{},
 		&models.StockItem{},
 		&models.StockMovement{},
 		&models.InventoryCount{},
@@ -491,6 +492,7 @@ func main() {
 				entitiesProtected.PATCH("/:id/ledger/parties/:partyId", ledgerHandler.UpdateParty)
 				entitiesProtected.GET("/:id/ledger/parties/:partyId/payments", ledgerHandler.ListPayments)
 				entitiesProtected.POST("/:id/ledger/payments", ledgerHandler.CreatePayment)
+				entitiesProtected.POST("/:id/ledger/opening-debts", ledgerHandler.AddOpeningDebt)
 				entitiesProtected.GET("/:id/ledger/items", ledgerHandler.ListItems)
 				entitiesProtected.PUT("/:id/ledger/items/:itemId/cost", ledgerHandler.SetItemCost)
 				entitiesProtected.GET("/:id/ledger/summary", ledgerHandler.Summary)
