@@ -67,21 +67,8 @@ func (s *LedgerService) fillOldest(entityID uuid.UUID, list []PartyBalance) erro
 			entries[*e.PartyID] = append(entries[*e.PartyID], debtEntry{e.OccurredAt, e.Amount})
 		}
 	}
-	// Las deudas de antes de Empre no tienen fecha: van como lo más viejo de todo (los abonos las cubren primero).
-	var opening []models.OpeningDebt
-	if err := s.db.Select("party_id", "amount").Where("entity_id = ? AND party_id IN ?", entityID, ids).Find(&opening).Error; err != nil {
-		return err
-	}
-	for _, o := range opening {
-		entries[o.PartyID] = append(entries[o.PartyID], debtEntry{time.Time{}, o.Amount})
-	}
 	for i := range list {
-		at := oldestUnpaid(entries[list[i].ID], list[i].Balance)
-		if at != nil && at.IsZero() {
-			list[i].OldestAt, list[i].Undated = nil, true
-		} else {
-			list[i].OldestAt = at
-		}
+		list[i].OldestAt = oldestUnpaid(entries[list[i].ID], list[i].Balance)
 	}
 	return nil
 }

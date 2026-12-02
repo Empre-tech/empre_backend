@@ -172,21 +172,6 @@ type DebtPayment struct {
 
 func (DebtPayment) TableName() string { return "debt_payments" }
 
-// OpeningDebt es lo que alguien ya debía antes de llevar las cuentas en Empre («José me debe 50 mil desde antes»), o
-// lo que el negocio le debía a un proveedor (2026-12-02). Suma al saldo del tercero como un fiado sin fecha; cuando
-// lo pagan, el abono entra como cualquier otro (cuenta en «Te entró»). Antes vivía solo en el teléfono y su pago no
-// contaba en ninguna parte.
-type OpeningDebt struct {
-	ID        uuid.UUID `gorm:"type:uuid;default:gen_random_uuid();primaryKey" json:"id"`
-	EntityID  uuid.UUID `gorm:"type:uuid;not null;index;uniqueIndex:uniq_opening_debts_client,priority:1" json:"entity_id"`
-	ClientID  uuid.UUID `gorm:"type:uuid;not null;uniqueIndex:uniq_opening_debts_client,priority:2" json:"client_id"`
-	PartyID   uuid.UUID `gorm:"type:uuid;not null;index" json:"party_id"`
-	Amount    int       `gorm:"not null;check:chk_opening_debts_amount,amount > 0 AND amount <= 100000000" json:"amount"`
-	CreatedAt time.Time `json:"created_at"`
-}
-
-func (OpeningDebt) TableName() string { return "opening_debts" }
-
 // Estados de un borrador de voz.
 const (
 	VoicePending   = "pending"
