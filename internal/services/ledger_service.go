@@ -1254,6 +1254,11 @@ func (s *LedgerService) Summary(ownerID, entityID uuid.UUID, period string, ref 
 		}
 	}
 	sum.Profit = sum.SalesTotal - sum.ExpensesTotal
+	// Lo pagado de deudas de antes de Empre no cuenta como plata que entró (ni que salió).
+	pays, err = s.withoutOpening(entityID, pays)
+	if err != nil {
+		return sum, err
+	}
 	if sum.Period != "day" {
 		sum.Days = DailyTotals(sales, exps, from, to)
 	}

@@ -412,9 +412,60 @@ func SaleEntered(sl models.Sale) int {
 // debtPayments son los abonos de clientes y los pagos a proveedores en el rango.
 func (s *LedgerService) debtPayments(entityID uuid.UUID, from, to time.Time) ([]models.DebtPayment, error) {
 	var pays []models.DebtPayment
-	err := s.db.Where("entity_id = ? AND occurred_at >= ? AND occurred_at < ?",
-		entityID, from, to).Find(&pays).Error
-	return pays, err
+	if err := s.db.Where("entity_id = ? AND occurred_at >= ? AND occurred_at < ?",
+		entityID, from, to).Find(&pays).Error; err != nil {
+		return nil, err
+	}
+	return s.withoutOpening(entityID, pays)
+}
+
+// withoutOpening quita de los abonos la parte que pagó una deuda de antes de Empre (2026-12-02, usuario): esa plata
+// no cuenta en «Te entró» ni en lo que salió, como cuando esas deudas eran notas del teléfono. Los abonos cubren
+// primero lo más viejo, y lo de antes de Empre es lo más viejo de todo. El saldo del tercero sí baja.
+func (s *LedgerService) withoutOpening(entityID uuid.UUID, pays []models.DebtPayment) ([]models.DebtPayment, error) {
+	if len(pays) == 0 {
+		return pays, nil
+	}
+	type row struct {
+		PartyID uuid.UUID
+		Sum     int
+	}
+	var opening []row
+	if err := s.db.Model(&models.OpeningDebt{}).Select("party_id, COALESCE(SUM(amount),0) AS sum").
+		Where("entity_id = ?", entityID).Group("party_id").Scan(&opening).Error; err != nil {
+		return nil, err
+	}
+	if len(opening) == 0 {
+		return pays, nil
+	}
+	left := map[uuid.UUID]int{}
+	ids := make([]uuid.UUID, 0, len(opening))
+	for _, o := range opening {
+		left[o.PartyID] = o.Sum
+		ids = append(ids, o.PartyID)
+	}
+	// Todos los abonos de esos terceros, del más viejo al más nuevo, para repartir lo de antes.
+	var all []models.DebtPayment
+	if err := s.db.Select("id", "party_id", "amount").Where("entity_id = ? AND party_id IN ?", entityID, ids).
+		Order("occurred_at, created_at, id").Find(&all).Error; err != nil {
+		return nil, err
+	}
+	share := map[uuid.UUID]int{}
+	for _, p := range all {
+		if l := left[p.PartyID]; l > 0 {
+			take := min(l, p.Amount)
+			share[p.ID] = take
+			left[p.PartyID] = l - take
+		}
+	}
+	out := pays[:0]
+	for _, p := range pays {
+		p.Amount -= share[p.ID]
+		if p.Amount > 0 {
+			out = append(out, p)
+		}
+	}
+	return out, nil
 }
 
 type lineRev struct {

@@ -8,7 +8,7 @@ import (
 )
 
 // TestOpeningDebt: una deuda de antes de Empre va al servidor, suma al saldo sin fecha, no se duplica al reenviarla,
-// se junta con el cliente del mismo nombre y, cuando la pagan, el abono cuenta como plata que entró hoy.
+// se junta con el cliente del mismo nombre y, cuando la pagan, el saldo baja pero ese pago no cuenta como plata que entró.
 func TestOpeningDebt(t *testing.T) {
 	_, svc, owner, other, ent := ledgerFixture(t)
 
@@ -51,7 +51,20 @@ func TestOpeningDebt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if sum.DebtsCollected != 70000 {
-		t.Fatalf("el pago debe contar como plata que entró hoy: %+v", sum)
+	if sum.DebtsCollected != 0 || sum.CashIn != 0 {
+		t.Fatalf("lo pagado de una deuda de antes de Empre no cuenta como plata que entró: %+v", sum)
+	}
+
+	// Un fiado nuevo después: su pago sí cuenta; lo de antes no.
+	total := 30000
+	if _, _, err := svc.CreateSale(owner.ID, ent.ID, SaleInput{ClientID: uuid.New(), Total: &total, Method: "credit", PartyID: &pb.ID}); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := svc.CreatePayment(owner.ID, ent.ID, PaymentInput{ClientID: uuid.New(), PartyID: pb.ID, Amount: 30000, Method: "cash"}); err != nil {
+		t.Fatal(err)
+	}
+	sum, _ = svc.Summary(owner.ID, ent.ID, "day", time.Now())
+	if sum.DebtsCollected != 30000 {
+		t.Fatalf("el pago del fiado nuevo sí cuenta: %+v", sum)
 	}
 }
