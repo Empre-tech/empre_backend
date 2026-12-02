@@ -295,6 +295,25 @@ func (h *LedgerHandler) CreatePayment(c *gin.Context) {
 	created(c, isNew, p)
 }
 
+// AddOpeningDebt: POST /api/entities/:id/ledger/opening-debts — una deuda de antes de Empre.
+func (h *LedgerHandler) AddOpeningDebt(c *gin.Context) {
+	user, entity, ok := h.ids(c)
+	if !ok {
+		return
+	}
+	var in services.OpeningDebtInput
+	if err := c.ShouldBindJSON(&in); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid", "message": "datos inválidos"})
+		return
+	}
+	p, isNew, err := h.svc.AddOpeningDebt(user, entity, in)
+	if err != nil {
+		h.fail(c, err)
+		return
+	}
+	created(c, isNew, p)
+}
+
 func (h *LedgerHandler) ListPayments(c *gin.Context) {
 	user, entity, ok := h.ids(c)
 	if !ok {

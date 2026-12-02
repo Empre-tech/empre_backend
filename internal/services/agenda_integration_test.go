@@ -34,7 +34,7 @@ func testDB(t *testing.T) *gorm.DB {
 	db.Exec("CREATE EXTENSION IF NOT EXISTS pgcrypto")
 	if err := db.AutoMigrate(&models.User{}, &models.Entity{}, &models.Message{}, &models.Category{}, &models.Media{},
 		&models.BusinessHour{}, &models.Subscription{}, &models.AgendaSettings{}, &models.ServiceItem{}, &models.Appointment{},
-		&models.Party{}, &models.Sale{}, &models.SaleLine{}, &models.Expense{}, &models.DebtPayment{}, &models.StockItem{}, &models.StockMovement{}, &models.ExpenseLine{}, &models.ProductSupply{}, &models.OpenTab{}, &models.OpenTabLine{}, &models.Order{}, &models.OrderLine{}, &models.VoiceDraft{},
+		&models.Party{}, &models.Sale{}, &models.SaleLine{}, &models.Expense{}, &models.DebtPayment{}, &models.OpeningDebt{}, &models.StockItem{}, &models.StockMovement{}, &models.ExpenseLine{}, &models.ProductSupply{}, &models.OpenTab{}, &models.OpenTabLine{}, &models.Order{}, &models.OrderLine{}, &models.VoiceDraft{},
 		&models.Subcategory{}, &models.Section{}, &models.SubcategorySection{}, &models.EntitySection{}, &models.SectionRequest{}, &models.BusinessAnswer{}, &models.AIWrite{}, &models.AIUsage{}, &models.AskQuestion{}, &models.UserPlan{}, &models.OwnerProPlan{}, &models.ProCoverage{}, &models.StoreEvent{}); err != nil {
 		t.Fatal(err)
 	}
