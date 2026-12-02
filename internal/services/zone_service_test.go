@@ -153,14 +153,32 @@ func TestZones_FromDatabase(t *testing.T) {
 		t.Fatalf("la migración no debe inventar zona a quien queda fuera: %v", stillNone.ZoneID)
 	}
 
-	// La siembra solo corre con la tabla vacía.
+	// La siembra no toca una ciudad que ya tiene zonas, pero sí
+	// agrega las ciudades que no tienen. Aquí Santa Marta tiene 1 y Bogotá 1 activa (y 1 apagada).
 	if err := SeedZones(db); err != nil {
 		t.Fatal(err)
 	}
-	var n int64
-	db.Model(&models.Zone{}).Count(&n)
-	if n != 3 {
-		t.Fatalf("la siembra no debe tocar una tabla con zonas: %d", n)
+	sm, _ := NewZoneService(db).List("Santa Marta")
+	if len(sm) != 1 {
+		t.Fatalf("la siembra no debe tocar una ciudad con zonas: %d", len(sm))
+	}
+	ctg, _ := NewZoneService(db).List("Cartagena de Indias")
+	if len(ctg) == 0 {
+		t.Fatal("la siembra debe agregar las zonas de Cartagena")
+	}
+	bog, _ := NewZoneService(db).List("bogota, d.c.")
+	if len(bog) != 1 || bog[0].Name != "Chapinero" {
+		t.Fatalf("«bogota, d.c.» debe encontrar solo la Chapinero de la prueba (Bogotá ya tenía zonas): %+v", bog)
+	}
+	var before int64
+	db.Model(&models.Zone{}).Count(&before)
+	if err := SeedZones(db); err != nil {
+		t.Fatal(err)
+	}
+	var after int64
+	db.Model(&models.Zone{}).Count(&after)
+	if after != before {
+		t.Fatalf("la siembra debe ser idempotente: %d → %d", before, after)
 	}
 }
 

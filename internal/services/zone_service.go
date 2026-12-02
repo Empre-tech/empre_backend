@@ -18,18 +18,39 @@ func NewZoneService(db *gorm.DB) *ZoneService {
 	return &ZoneService{DB: db}
 }
 
-// List devuelve las zonas activas de una ciudad (sin distinguir mayúsculas ni espacios
-// sobrantes). Con la ciudad vacía devuelve las de todas.
+// List devuelve las zonas activas de una ciudad, sin distinguir mayúsculas, tildes ni espacios sobrantes («Bogota» =
+// «Bogotá»; «Cartagena de Indias» = «Cartagena»). Con la ciudad vacía devuelve las de todas. Son pocas filas: se filtra
+// en Go para no depender de extensiones de Postgres.
 func (s *ZoneService) List(city string) ([]models.Zone, error) {
 	var zones []models.Zone
-	q := s.DB.Where("active = ?", true).Order("city, name")
-	if c := strings.TrimSpace(city); c != "" {
-		q = q.Where("LOWER(city) = LOWER(?)", c)
-	}
-	if err := q.Find(&zones).Error; err != nil {
+	if err := s.DB.Where("active = ?", true).Order("city, name").Find(&zones).Error; err != nil {
 		return nil, err
 	}
-	return zones, nil
+	c := zoneCityKey(city)
+	if c == "" {
+		return zones, nil
+	}
+	out := zones[:0]
+	for _, z := range zones {
+		if zoneCityKey(z.City) == c {
+			out = append(out, z)
+		}
+	}
+	return out, nil
+}
+
+// zoneCityKey es el nombre de la ciudad para comparar: sin tildes ni mayúsculas y sin el apellido oficial que a veces
+// trae el geocodificador del teléfono («Cartagena de Indias», «Bogotá, D.C.», «Santa Marta, Magdalena»).
+func zoneCityKey(city string) string {
+	c := strings.TrimSpace(city)
+	if i := strings.Index(c, ","); i >= 0 {
+		c = c[:i]
+	}
+	c = FoldText(c)
+	for _, suffix := range []string{" de indias", " d c", " dc", " distrito capital"} {
+		c = strings.TrimSuffix(c, suffix)
+	}
+	return strings.TrimSpace(c)
 }
 
 // NearestZone devuelve la zona que contiene el punto; si lo contienen varias, la de centro
