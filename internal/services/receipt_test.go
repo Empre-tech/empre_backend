@@ -52,3 +52,18 @@ func TestReceiptAndCustomer(t *testing.T) {
 		t.Fatal("otro usuario no puede cambiar los clientes del negocio")
 	}
 }
+
+func TestReceiptCardHelpers(t *testing.T) {
+	if got := receiptInitials("tienda la esquina"); got != "TL" {
+		t.Fatalf("iniciales: %q", got)
+	}
+	if got := receiptWhatsApp("300 123 4567"); got != "https://wa.me/573001234567" {
+		t.Fatalf("whatsapp: %q", got)
+	}
+	if got := receiptWhatsApp("+57 300-123-4567"); got != "https://wa.me/573001234567" {
+		t.Fatalf("whatsapp con 57: %q", got)
+	}
+	if got := receiptWhatsApp("6055551234"); got != "" {
+		t.Fatalf("fijo no es whatsapp: %q", got)
+	}
+}

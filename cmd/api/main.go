@@ -44,6 +44,7 @@ import (
 	ginSwagger "github.com/swaggo/gin-swagger"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 )
 
 func main() {
@@ -366,6 +367,14 @@ func main() {
 	agendaService.StartAgendaJobs(context.Background())
 	// Los lunes en la mañana, el aviso de lo que le deben a cada dueño.
 	ledgerService.Notify = pushService.Notify
+	ledgerService.MediaURL = func(id uuid.UUID) string {
+		m, err := mediaService.Repo.FindByID(id)
+		if err != nil {
+			return ""
+		}
+		mediaService.PopulateURL(m)
+		return m.URL
+	}
 	ledgerService.StartDebtReminders(context.Background())
 
 	// Routes

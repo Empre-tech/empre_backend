@@ -20,13 +20,31 @@
   .total { font-size:20px; font-weight:800; }
   .foot { margin-top:16px; text-align:center; color:var(--muted); font-size:12px; }
   .foot b { color:var(--red); }
+  .card { display:flex; flex-direction:column; align-items:center; gap:6px; }
+  .logo { width:64px; height:64px; border-radius:50%; object-fit:cover; background:var(--bg); }
+  .ini { width:64px; height:64px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:#FDECEC; color:#B91C1C; font-weight:800; font-size:22px; }
+  .acts { display:flex; gap:8px; justify-content:center; margin-top:12px; flex-wrap:wrap; }
+  .btn { display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:0 14px; border-radius:20px; border:1px solid var(--line); color:var(--ink); text-decoration:none; font-weight:700; font-size:14px; }
+  .btn.wa { background:#0A6E35; border-color:#0A6E35; color:#fff; }
+  .cta { margin-top:20px; padding:16px; border-radius:16px; background:var(--paper); text-align:center; }
+  .cta p { margin:0 0 10px; }
+  .cta a { color:var(--red); font-weight:800; text-decoration:none; }
 </style>
 </head>
 <body>
 <main>
 <div class="paper">
-  <h1>{{.Business}}</h1>
-  {{if .Address}}<p class="center muted" style="margin:4px 0 0">{{.Address}}</p>{{end}}
+  <div class="card">
+    {{if .Logo}}<img class="logo" src="{{.Logo}}" alt="">{{else}}<div class="ini" aria-hidden="true">{{.Initials}}</div>{{end}}
+    <h1>{{.Business}}</h1>
+    {{if .Tagline}}<p class="center muted" style="margin:0">{{.Tagline}}</p>{{end}}
+    {{if .Address}}<p class="center muted" style="margin:0">{{.Address}}</p>{{end}}
+  </div>
+  {{if or .WhatsApp .MapsURL}}<div class="acts">
+    {{if .WhatsApp}}<a class="btn wa" href="{{.WhatsApp}}">Escribir por WhatsApp</a>{{end}}
+    {{if .MapsURL}}<a class="btn" href="{{.MapsURL}}">Cómo llegar</a>{{end}}
+  </div>{{end}}
+  <hr>
   <p class="center muted" style="margin:4px 0 0">Ticket {{.Number}} · {{.When}}</p>
   {{if .Customer}}<p class="center" style="margin:8px 0 0">Gracias por tu compra, {{.Customer}}</p>{{end}}
   {{if .Voided}}<p class="void">Esta venta fue anulada</p>{{end}}
@@ -38,6 +56,10 @@
   {{if .Note}}<p class="muted">{{.Note}}</p>{{end}}
   <hr>
   <p class="center muted" style="margin:0">Este ticket no es una factura electrónica.</p>
+</div>
+<div class="cta">
+  <p><b>¿Tienes un negocio?</b><br><span class="muted">Anota tus ventas y manda tickets como este gratis.</span></p>
+  <a href="{{.AppURL}}">Baja Empre</a>
 </div>
 <p class="foot">Hecho con <b>Empre</b></p>
 </main>

@@ -65,6 +65,8 @@ type LedgerService struct {
 	PlansEnforced bool
 	// Notify manda push al dueño (el aviso semanal de fiados). nil = sin avisos.
 	Notify Notifier
+	// MediaURL da el enlace de una foto (el logo del negocio en el ticket). nil = el ticket muestra las iniciales.
+	MediaURL func(mediaID uuid.UUID) string
 }
 
 // SetVoiceModel conecta el modelo de IA que interpreta el dictado. Sin él, la voz responde ErrVoiceDisabled.

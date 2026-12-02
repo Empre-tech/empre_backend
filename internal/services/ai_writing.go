@@ -17,8 +17,9 @@ const FreeCreateWritesPerDay = 10
 
 // writingNeedsBusiness dice si ese tipo de texto solo se pide para un negocio que ya existe (y entonces es de Pro).
 // La descripción puede pedirse sin negocio: es la del negocio que se está creando.
+// La frase corta (2026-12-02) también: se sugiere al crear el negocio, junto con la descripción.
 func writingNeedsBusiness(kind string) bool {
-	return kind != "business_description"
+	return kind != "business_description" && kind != "business_tagline"
 }
 
 // aiUsedThisMonth: lo que el negocio lleva de Empre AI este mes, dictados y textos juntos.

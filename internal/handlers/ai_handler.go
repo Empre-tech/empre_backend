@@ -293,7 +293,7 @@ func mergeAIDraft(dst, src *AIBusinessDraft) {
 // business description or a post caption) — much simpler than the
 // conversational assistant: one call in, a few ready-to-use options out.
 type AITextRequest struct {
-	// Kind selects which prompt we use: "business_description", "post_caption" or "offer_title".
+	// Kind selects which prompt we use: "business_description", "business_tagline", "post_caption" or "offer_title".
 	Kind string `json:"kind" binding:"required"`
 	// CurrentText is whatever the owner already wrote, if anything. May be empty.
 	CurrentText string `json:"current_text"`
@@ -337,6 +337,10 @@ const aiTextSystemPromptOfferTitle = `Eres un redactor ayudando a un dueño de n
 
 MUY IMPORTANTE: el dueño no puede responderte preguntas, esto es una sola llamada sin conversación. Nunca respondas pidiendo más información ni hagas preguntas: con lo que tengas, usa la herramienta para entregar las opciones.`
 
+const aiTextSystemPromptBusinessTagline = `Eres un redactor ayudando a un dueño de negocio en Colombia a escribir la frase corta de su perfil en Empre: la línea que sale debajo del nombre en las tarjetas de «Descubre». Escribe en español cercano, de máximo 60 caracteres cada opción, que diga qué vende o qué lo hace especial (por ejemplo «Ropa, zapatos y medias para tu estilo diario»). Sin emojis, sin signos de exclamación, sin comillas y sin repetir el nombre del negocio. No inventes precios, horarios ni datos que no te dieron.
+
+MUY IMPORTANTE: el dueño no puede responderte preguntas, esto es una sola llamada sin conversación. Nunca pidas más información: con lo que tengas (nombre, categoría, descripción) entrega 3 opciones distintas con la herramienta "propose_text_suggestions"; nunca respondas solo con texto plano.`
+
 // ImproveText generates a few ready-to-use options for a business description
 // or a post caption. Unlike BusinessAssistant this is a single request/response
 // (no conversation history): the owner picks one option or asks again.
@@ -379,12 +383,14 @@ func (h *AIHandler) ImproveText(c *gin.Context) {
 	switch req.Kind {
 	case "business_description":
 		systemPrompt = aiTextSystemPromptBusinessDescription
+	case "business_tagline":
+		systemPrompt = aiTextSystemPromptBusinessTagline
 	case "post_caption":
 		systemPrompt = aiTextSystemPromptPostCaption
 	case "offer_title":
 		systemPrompt = aiTextSystemPromptOfferTitle
 	default:
-		c.JSON(http.StatusBadRequest, gin.H{"error": "kind debe ser business_description, post_caption u offer_title"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "kind debe ser business_description, business_tagline, post_caption u offer_title"})
 		return
 	}
 
