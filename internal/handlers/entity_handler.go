@@ -105,12 +105,23 @@ func hoursFromRequest(rows []HourRequest) []models.BusinessHour {
 		if r.Weekday < 0 || r.Weekday > 6 {
 			continue
 		}
+		openT, closeT := strings.TrimSpace(r.OpenTime), strings.TrimSpace(r.CloseTime)
+		// Un día abierto sin hora de abrir o de cerrar es lo que la app mostraba por defecto (8:00 a 18:00) sin
+		// guardarlo (2026-12-09): un negocio con «abre ?, cierra 18:00» salía siempre como cerrado.
+		if !r.Closed && !r.Is24h {
+			if openT == "" {
+				openT = models.DefaultOpenTime
+			}
+			if closeT == "" {
+				closeT = models.DefaultCloseTime
+			}
+		}
 		out = append(out, models.BusinessHour{
 			Weekday:   r.Weekday,
 			Closed:    r.Closed,
 			Is24h:     r.Is24h,
-			OpenTime:  r.OpenTime,
-			CloseTime: r.CloseTime,
+			OpenTime:  openT,
+			CloseTime: closeT,
 		})
 	}
 	return out

@@ -19,6 +19,12 @@ type BusinessHour struct {
 	CloseTime string `json:"close_time"`
 }
 
+// Lo que el formulario muestra en un día abierto antes de elegir hora.
+const (
+	DefaultOpenTime  = "08:00"
+	DefaultCloseTime = "18:00"
+)
+
 func (BusinessHour) TableName() string {
 	return "business_hours"
 }

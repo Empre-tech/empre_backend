@@ -171,6 +171,9 @@ func main() {
 	if err := database.BackfillItemKinds(database.DB); err != nil {
 		log.Fatal("No se pudo llenar el tipo de los ítems: ", err)
 	}
+	if err := database.FillEmptyHours(database.DB); err != nil {
+		log.Fatal("No se pudo completar los horarios: ", err)
+	}
 	if err := database.MigratePlaces(database.DB); err != nil {
 		log.Fatal("No se pudo migrar los places: ", err)
 	}
