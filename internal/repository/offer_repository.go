@@ -43,7 +43,7 @@ func (r *OfferRepository) FindActiveByEntity(entityID uuid.UUID, now time.Time, 
 	if limit <= 0 || limit > MaxActiveOffers {
 		limit = MaxActiveOffers
 	}
-	base := r.DB.Model(&models.Offer{}).Where("entity_id = ? AND ends_at > ? AND used_slots < total_slots", entityID, now)
+	base := r.DB.Model(&models.Offer{}).Where("entity_id = ? AND ends_at > ? AND (total_slots = 0 OR used_slots < total_slots)", entityID, now)
 	var total int64
 	if err := base.Count(&total).Error; err != nil {
 		return nil, 0, err
@@ -95,7 +95,7 @@ func (r *OfferRepository) CountActiveByType(entityID uuid.UUID, typ models.Offer
 // active and has room. Returns true when a slot was actually reserved.
 func (r *OfferRepository) ReserveSlot(offerID uuid.UUID, now time.Time) (bool, error) {
 	res := r.DB.Model(&models.Offer{}).
-		Where("id = ? AND used_slots < total_slots AND ends_at > ?", offerID, now).
+		Where("id = ? AND (total_slots = 0 OR used_slots < total_slots) AND ends_at > ?", offerID, now).
 		Update("used_slots", gorm.Expr("used_slots + 1"))
 	if res.Error != nil {
 		return false, res.Error
@@ -116,7 +116,7 @@ func (r *OfferRepository) ReleaseSlot(offerID uuid.UUID) error {
 func (r *OfferRepository) FindActive(now time.Time) ([]models.Offer, error) {
 	var offers []models.Offer
 	err := r.DB.Preload("Entity.Category").
-		Where("ends_at > ? AND used_slots < total_slots", now).
+		Where("ends_at > ? AND (total_slots = 0 OR used_slots < total_slots)", now).
 		Order("ends_at ASC").
 		Find(&offers).Error
 	return offers, err
@@ -132,7 +132,7 @@ func (r *OfferRepository) FindActiveForEntities(entityIDs []uuid.UUID, now time.
 
 	var offers []models.Offer
 	err := r.DB.
-		Where("entity_id IN ? AND ends_at > ? AND used_slots < total_slots", entityIDs, now).
+		Where("entity_id IN ? AND ends_at > ? AND (total_slots = 0 OR used_slots < total_slots)", entityIDs, now).
 		Order("ends_at ASC").
 		Find(&offers).Error
 	if err != nil {

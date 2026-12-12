@@ -174,7 +174,7 @@ func (s *OfferMarketService) load(viewer *uuid.UUID, lat, long float64, hasLoc b
 	var b marketBase
 	var offers []models.Offer
 	q := s.db.Preload("Entity.Category").Preload("Entity.Hours").Preload("Items").
-		Where("ends_at > ? AND starts_at <= ? AND used_slots < total_slots", now, now)
+		Where("ends_at > ? AND starts_at <= ? AND (total_slots = 0 OR used_slots < total_slots)", now, now)
 	if ids, asked := repository.ParseCategoryIDs(categoryRaw); asked {
 		if len(ids) == 0 {
 			return b, nil

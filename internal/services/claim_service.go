@@ -168,12 +168,21 @@ func (s *ClaimService) Claim(offerID, userID uuid.UUID, lat, lng float64) (*Clai
 	if !offer.EndsAt.After(now) {
 		return nil, errors.New("oferta finalizada")
 	}
-	if offer.UsedSlots >= offer.TotalSlots {
+	if offer.HasSlotLimit() && offer.UsedSlots >= offer.TotalSlots {
 		return nil, errors.New("oferta agotada")
 	}
 
 	// Repetition policy.
-	if offer.RepeatPolicy == models.RepeatDaily {
+	if offer.RepeatPolicy == models.RepeatUnlimited {
+		// Sin límite por persona: puede volver a reclamarla, pero con un solo QR abierto a la vez.
+		open, err := s.ClaimRepo.CountOpenByOfferAndUser(offerID, userID, now)
+		if err != nil {
+			return nil, err
+		}
+		if open >= 1 {
+			return nil, errors.New("ya tienes un QR abierto de esta oferta: úsalo primero")
+		}
+	} else if offer.RepeatPolicy == models.RepeatDaily {
 		n, err := s.ClaimRepo.CountRedeemedByOfferAndUserSince(offerID, userID, startOfDay(now))
 		if err != nil {
 			return nil, err

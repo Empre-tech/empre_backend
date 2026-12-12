@@ -25,7 +25,6 @@ var offerTypeRules = map[models.OfferType]offerTypeRule{
 	models.OfferWeek:  {maxActive: 1},
 }
 
-const defaultRadiusMeters = 500
 
 type OfferService struct {
 	OfferRepo  *repository.OfferRepository
@@ -79,8 +78,8 @@ func (s *OfferService) publish(entityID uuid.UUID, in PublishOfferInput) (*model
 	if in.Title == "" {
 		return nil, errors.New("el título es obligatorio")
 	}
-	if in.TotalSlots <= 0 {
-		return nil, errors.New("los cupos deben ser mayores a cero")
+	if in.TotalSlots < 0 {
+		return nil, errors.New("los cupos no pueden ser negativos")
 	}
 	now := utils.NowInCartagena()
 	if !in.EndsAt.After(now) {
@@ -95,13 +94,17 @@ func (s *OfferService) publish(entityID uuid.UUID, in PublishOfferInput) (*model
 		return nil, errors.New("límite de ofertas activas para este tipo alcanzado")
 	}
 
+	// Sin límite por defecto (2026-12-12): 0 cupos, 0 metros y sin límite por persona.
 	radius := in.RadiusMeters
-	if radius <= 0 {
-		radius = defaultRadiusMeters
+	if radius < 0 {
+		radius = models.NoRadius
 	}
 	repeat := in.RepeatPolicy
 	if repeat == "" {
-		repeat = models.RepeatOnce
+		repeat = models.RepeatUnlimited
+	}
+	if repeat != models.RepeatOnce && repeat != models.RepeatDaily && repeat != models.RepeatUnlimited {
+		return nil, errors.New("reclamos por persona inválidos")
 	}
 
 	if utf8.RuneCountInString(strings.TrimSpace(in.OwnerNote)) > OwnerNoteMax {
@@ -179,6 +182,9 @@ func (s *OfferService) QuickAction(offerID, ownerID uuid.UUID, action string, va
 		if value <= 0 {
 			return nil, errors.New("cupos inválidos")
 		}
+		if !offer.HasSlotLimit() {
+			return nil, errors.New("esta oferta no tiene límite de cupos")
+		}
 		offer.TotalSlots += value
 	default:
 		return nil, errors.New("acción no soportada")
@@ -219,7 +225,7 @@ func (s *OfferService) Republish(oldOfferID, ownerID uuid.UUID, in PublishOfferI
 	if in.Type == "" {
 		in.Type = old.Type
 	}
-	if in.RadiusMeters <= 0 {
+	if in.RadiusMeters < 0 {
 		in.RadiusMeters = old.RadiusMeters
 	}
 	if in.RepeatPolicy == "" {
@@ -333,7 +339,7 @@ func (s *OfferService) ActiveForEntity(entityID uuid.UUID) (*models.Offer, error
 	}
 	now := utils.NowInCartagena()
 	for i := range offers {
-		if offers[i].EndsAt.After(now) && offers[i].UsedSlots < offers[i].TotalSlots {
+		if offers[i].EndsAt.After(now) && (!offers[i].HasSlotLimit() || offers[i].UsedSlots < offers[i].TotalSlots) {
 			return &offers[i], nil
 		}
 	}

@@ -128,7 +128,7 @@ func (r *SearchRepository) FindActiveOffersByCategories(categoryIDs []uuid.UUID,
 	err := r.DB.Preload("Entity.Category").
 		Joins("JOIN entities ON entities.id = offers.entity_id").
 		Where("entities.category_id IN ?", categoryIDs).
-		Where("offers.ends_at > ? AND offers.used_slots < offers.total_slots", now).
+		Where("offers.ends_at > ? AND (offers.total_slots = 0 OR offers.used_slots < offers.total_slots)", now).
 		Where("entities.latitude BETWEEN ? AND ? AND entities.longitude BETWEEN ? AND ?", minLat, maxLat, minLng, maxLng).
 		Order("offers.ends_at ASC").
 		Limit(limit).

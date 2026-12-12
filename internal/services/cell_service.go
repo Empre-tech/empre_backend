@@ -94,7 +94,7 @@ func (s *CellService) Cells(q CellQuery) ([]Cell, float64, bool, error) {
 	db := s.DB.Model(&models.Entity{}).
 		Select(`AVG(entities.latitude) AS latitude, AVG(entities.longitude) AS longitude, COUNT(*) AS count,
 			BOOL_OR(EXISTS (SELECT 1 FROM offers o WHERE o.entity_id = entities.id AND o.deleted_at IS NULL
-				AND o.ends_at > ? AND o.used_slots < o.total_slots)) AS has_offer,
+				AND o.ends_at > ? AND (o.total_slots = 0 OR o.used_slots < o.total_slots))) AS has_offer,
 			MODE() WITHIN GROUP (ORDER BY entities.category_id) AS category_id`, q.Now).
 		Where("entities.latitude <> 0 OR entities.longitude <> 0").
 		Where("entities.latitude BETWEEN ? AND ?", q.MinLat, q.MaxLat).

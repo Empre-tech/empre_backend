@@ -46,9 +46,21 @@ func (t OfferType) ClaimWindow() time.Duration {
 type RepeatPolicy string
 
 const (
-	RepeatOnce  RepeatPolicy = "once"  // once per user per offer
-	RepeatDaily RepeatPolicy = "daily" // once per user per day
+	RepeatOnce      RepeatPolicy = "once"      // once per user per offer
+	RepeatDaily     RepeatPolicy = "daily"     // once per user per day
+	RepeatUnlimited RepeatPolicy = "unlimited" // sin límite por persona (2026-12-12), un QR abierto a la vez
 )
+
+// Las condiciones de una oferta son del dueño (2026-12-12): sin límite es lo de siempre.
+const (
+	// UnlimitedSlots: TotalSlots 0 = sin límite de cupos.
+	UnlimitedSlots = 0
+	// NoRadius: RadiusMeters 0 = se puede reclamar desde cualquier lugar.
+	NoRadius = 0
+)
+
+// HasSlotLimit dice si la oferta se agota.
+func (o *Offer) HasSlotLimit() bool { return o.TotalSlots > 0 }
 
 // Offer is an immutable publication by a business. Title, price and
 // conditions never change after creation: quick actions (extend, widen
@@ -73,12 +85,13 @@ type Offer struct {
 	StartsAt time.Time `json:"starts_at"`
 	EndsAt   time.Time `gorm:"index" json:"ends_at"`
 
-	// Slots.
+	// Slots. 0 = sin límite (UnlimitedSlots).
 	TotalSlots int `gorm:"not null" json:"total_slots"`
 	UsedSlots  int `gorm:"default:0" json:"used_slots"`
 
-	// Visibility radius in meters (default 500, per product decision).
-	RadiusMeters int `gorm:"default:500" json:"radius_meters"`
+	// Distancia máxima para reclamar, en metros. 0 = sin límite (NoRadius). Sin «default» en GORM para que el 0
+	// se guarde como 0 y no como el valor por defecto de la columna.
+	RadiusMeters int `json:"radius_meters"`
 
 	RepeatPolicy RepeatPolicy `gorm:"type:varchar(20);default:'once'" json:"repeat_policy"`
 

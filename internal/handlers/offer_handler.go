@@ -32,7 +32,8 @@ type CreateOfferRequest struct {
 	// OwnerNote: la nota de quien atiende (hasta 90 caracteres), opcional.
 	OwnerNote    string    `json:"owner_note"`
 	EndsAt       time.Time `json:"ends_at" binding:"required"`
-	TotalSlots   int       `json:"total_slots" binding:"required"`
+	// 0 = sin límite de cupos.
+	TotalSlots   int       `json:"total_slots"`
 	RadiusMeters int       `json:"radius_meters"`
 	RepeatPolicy string    `json:"repeat_policy"`
 	// Servicios del catálogo incluidos en la oferta y precio temporal propio (ambos opcionales).

@@ -244,6 +244,9 @@ func redeemOutcome(res *services.ClaimResult, err error) (int, any) {
 }
 
 func slotsOf(o *models.Offer) (left, total *int) {
+	if !o.HasSlotLimit() {
+		return nil, nil // sin límite de cupos: no se dice cuántos quedan
+	}
 	l := o.TotalSlots - o.UsedSlots
 	if l < 0 {
 		l = 0

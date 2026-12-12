@@ -66,6 +66,9 @@ func OfferResponseFrom(o *models.Offer) OfferResponse {
 	if slotsLeft < 0 {
 		slotsLeft = 0
 	}
+	if !o.HasSlotLimit() {
+		slotsLeft = -1 // sin límite: no se agota (total_slots = 0)
+	}
 	return OfferResponse{
 		ID:           o.ID,
 		EntityID:     o.EntityID,
