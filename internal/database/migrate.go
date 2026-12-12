@@ -128,11 +128,11 @@ func MigrateHierarchy(db *gorm.DB) error {
 // FillEmptyHours completa los días abiertos que quedaron sin hora de abrir o de cerrar (2026-12-09): la app mostraba
 // 8:00 y 18:00 por defecto sin guardarlas, y el negocio salía siempre como cerrado. Idempotente.
 func FillEmptyHours(db *gorm.DB) error {
-	if err := db.Model(&models.BusinessHour{}).Where("closed = false AND is_24h = false AND (open_time IS NULL OR open_time = '')").
+	if err := db.Model(&models.BusinessHour{}).Where("closed = false AND is24h = false AND (open_time IS NULL OR open_time = '')").
 		Update("open_time", models.DefaultOpenTime).Error; err != nil {
 		return err
 	}
-	return db.Model(&models.BusinessHour{}).Where("closed = false AND is_24h = false AND (close_time IS NULL OR close_time = '')").
+	return db.Model(&models.BusinessHour{}).Where("closed = false AND is24h = false AND (close_time IS NULL OR close_time = '')").
 		Update("close_time", models.DefaultCloseTime).Error
 }
 
