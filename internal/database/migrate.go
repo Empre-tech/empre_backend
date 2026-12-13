@@ -136,6 +136,16 @@ func FillEmptyHours(db *gorm.DB) error {
 		Update("close_time", models.DefaultCloseTime).Error
 }
 
+// BackfillOfferItemPhotos copia las fotos del producto a los renglones de ofertas que se publicaron antes de guardarlas
+// (2026-12-12). Idempotente: solo toca los que no tienen fotos.
+func BackfillOfferItemPhotos(db *gorm.DB) error {
+	return db.Exec(`UPDATE offer_items oi SET photos = si.photos
+		FROM service_items si
+		WHERE oi.service_item_id = si.id
+		  AND (oi.photos IS NULL OR oi.photos::text IN ('null', '[]'))
+		  AND si.photos IS NOT NULL AND si.photos::text NOT IN ('null', '[]')`).Error
+}
+
 // MigratePlaces agrupa negocios cercanos (< 50 m) en un mismo Place y les
 // asigna place_id. Idempotente (solo asigna los que aún no tienen).
 func MigratePlaces(db *gorm.DB) error {

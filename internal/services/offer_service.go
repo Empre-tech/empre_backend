@@ -298,7 +298,7 @@ func (s *OfferService) freezeItems(entityID uuid.UUID, ids []uuid.UUID) ([]model
 			return nil, nil, errors.New("un servicio no está en tu catálogo o ya fue retirado")
 		}
 		sid := svc.ID
-		items = append(items, models.OfferItem{ServiceItemID: &sid, Name: svc.Name, Price: svc.Price, Position: i})
+		items = append(items, models.OfferItem{ServiceItemID: &sid, Name: svc.Name, Price: svc.Price, Position: i, Photos: svc.Photos})
 		if svc.Price == nil {
 			allPriced = false
 		} else {

@@ -18,6 +18,9 @@ type OfferItem struct {
 	// Price es el precio habitual al publicar; nil = el servicio no tenía precio publicado.
 	Price     *int      `json:"price"`
 	Position  int       `gorm:"default:0" json:"position"`
+	// Photos: las fotos del producto al publicar (ids de Media, hasta 3), para mostrar el combo en la oferta
+	// (2026-12-12): un collage en las listas y una galería en el detalle.
+	Photos []string `gorm:"type:jsonb;serializer:json" json:"photos,omitempty"`
 	CreatedAt time.Time `json:"created_at"`
 }
 

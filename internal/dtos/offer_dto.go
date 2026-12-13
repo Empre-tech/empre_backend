@@ -48,6 +48,8 @@ type OfferItemResponse struct {
 	// ServiceItemID: el servicio del catálogo al que aplica, para responder «¿hay oferta para el corte?» sin adivinar
 	// por el nombre.
 	ServiceItemID *uuid.UUID `json:"service_item_id,omitempty"`
+	// Photos: ids de Media de las fotos del producto (la app arma la URL). Vacío = sin foto.
+	Photos []string `json:"photos,omitempty"`
 }
 
 // OfferSaving es lo que se ahorra: precio de referencia menos precio especial. Nil si falta alguno o si el especial
@@ -104,7 +106,7 @@ func offerItems(items []models.OfferItem) []OfferItemResponse {
 	}
 	out := make([]OfferItemResponse, 0, len(items))
 	for _, it := range items {
-		out = append(out, OfferItemResponse{Name: it.Name, Price: it.Price, ServiceItemID: it.ServiceItemID})
+		out = append(out, OfferItemResponse{Name: it.Name, Price: it.Price, ServiceItemID: it.ServiceItemID, Photos: it.Photos})
 	}
 	return out
 }
